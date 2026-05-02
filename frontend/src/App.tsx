@@ -8,6 +8,7 @@ import ContentDetailPage from './pages/ContentDetailPage';
 import AddContentPage from './pages/AddContentPage';
 import ClustersPage from './pages/ClustersPage';
 import SummariesPage from './pages/SummariesPage';
+import TagsPage from './pages/TagsPage';
 import api from './api';
 
 const { Content } = Layout;
@@ -54,6 +55,7 @@ const App: React.FC = () => {
               <Route path="/add-content" element={<AddContentPage />} />
               <Route path="/clusters" element={<ClustersPage />} />
               <Route path="/summaries" element={<SummariesPage />} />
+              <Route path="/tags" element={<TagsPage />} />
             </Routes>
           </Layout>
         </Layout>

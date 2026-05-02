@@ -3,10 +3,17 @@ import {
   Content, 
   Cluster, 
   Summary, 
+  Tag,
+  Statistics,
   CreateContentRequest, 
   CreateClusterRequest,
   CreateSummaryRequest,
-  PeriodicSummaryRequest
+  CreateTagRequest,
+  UpdateTagRequest,
+  ContentTagUpdate,
+  PeriodicSummaryRequest,
+  BatchOperationRequest,
+  SearchParams
 } from '../types';
 
 const API_BASE = '/api';
@@ -18,6 +25,15 @@ export const api = {
     
     getById: (id: number) => 
       axios.get<Content>(`${API_BASE}/contents/${id}`),
+    
+    search: (params: SearchParams) => 
+      axios.get<Content[]>(`${API_BASE}/contents/search`, { params }),
+    
+    getFavorites: (skip = 0, limit = 100) => 
+      axios.get<Content[]>(`${API_BASE}/contents/favorites`, { params: { skip, limit } }),
+    
+    getStatistics: () => 
+      axios.get<Statistics>(`${API_BASE}/contents/statistics`),
     
     create: (data: CreateContentRequest) => 
       axios.post<Content>(`${API_BASE}/contents/`, data),
@@ -31,8 +47,14 @@ export const api = {
     delete: (id: number) => 
       axios.delete(`${API_BASE}/contents/${id}`),
     
+    toggleFavorite: (id: number) => 
+      axios.post<Content>(`${API_BASE}/contents/${id}/toggle-favorite`),
+    
     generateSummary: (id: number) => 
       axios.post<Content>(`${API_BASE}/contents/${id}/generate-summary`),
+    
+    batchOperation: (data: BatchOperationRequest) => 
+      axios.post(`${API_BASE}/contents/batch-operation`, data),
   },
   
   clusters: {
@@ -81,6 +103,41 @@ export const api = {
     
     generatePeriodic: (data: PeriodicSummaryRequest) => 
       axios.post<Summary>(`${API_BASE}/summaries/generate-periodic`, data),
+  },
+  
+  tags: {
+    getAll: (skip = 0, limit = 100) => 
+      axios.get<Tag[]>(`${API_BASE}/tags/`, { params: { skip, limit } }),
+    
+    getById: (id: number) => 
+      axios.get<Tag>(`${API_BASE}/tags/${id}`),
+    
+    getPopular: (limit = 20) => 
+      axios.get<Tag[]>(`${API_BASE}/tags/popular`, { params: { limit } }),
+    
+    search: (keyword: string) => 
+      axios.get<Tag[]>(`${API_BASE}/tags/search`, { params: { keyword } }),
+    
+    create: (data: CreateTagRequest) => 
+      axios.post<Tag>(`${API_BASE}/tags/`, data),
+    
+    update: (id: number, data: UpdateTagRequest) => 
+      axios.put<Tag>(`${API_BASE}/tags/${id}`, data),
+    
+    delete: (id: number) => 
+      axios.delete(`${API_BASE}/tags/${id}`),
+    
+    getByContentId: (contentId: number) => 
+      axios.get<Tag[]>(`${API_BASE}/tags/content/${contentId}`),
+    
+    updateContentTags: (contentId: number, tagIds: number[]) => 
+      axios.put<Tag[]>(`${API_BASE}/tags/content/${contentId}`, { tag_ids: tagIds }),
+    
+    addToContent: (tagId: number, contentId: number) => 
+      axios.post(`${API_BASE}/tags/${tagId}/contents/${contentId}`),
+    
+    removeFromContent: (tagId: number, contentId: number) => 
+      axios.delete(`${API_BASE}/tags/${tagId}/contents/${contentId}`),
   },
 };
 

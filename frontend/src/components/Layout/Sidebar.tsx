@@ -4,7 +4,8 @@ import {
   BookOutlined, 
   ClusterOutlined, 
   FileTextOutlined,
-  CalendarOutlined
+  CalendarOutlined,
+  TagsOutlined
 } from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
 
@@ -27,6 +28,11 @@ const AppSidebar: React.FC<SidebarProps> = ({ stats }) => {
       key: '/',
       icon: <BookOutlined />,
       label: '所有内容',
+    },
+    {
+      key: '/tags',
+      icon: <TagsOutlined />,
+      label: '标签管理',
     },
     {
       key: '/clusters',
