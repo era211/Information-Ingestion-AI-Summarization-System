@@ -7,6 +7,9 @@ class ModelProvider(str, Enum):
     OPENAI = "openai"
     AZURE = "azure"
     ANTHROPIC = "anthropic"
+    DEEPSEEK = "deepseek"
+    QWEN = "qwen"
+    ERNIE = "ernie"
     CUSTOM = "custom"
 
 

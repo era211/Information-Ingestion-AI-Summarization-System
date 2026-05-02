@@ -28,6 +28,27 @@ class AIService:
                 
                 self.client = OpenAI(**client_kwargs)
             
+            elif config.provider == ModelProvider.DEEPSEEK:
+                client_kwargs = {
+                    "api_key": config.api_key,
+                    "base_url": config.api_base or "https://api.deepseek.com"
+                }
+                self.client = OpenAI(**client_kwargs)
+            
+            elif config.provider == ModelProvider.QWEN:
+                client_kwargs = {
+                    "api_key": config.api_key,
+                    "base_url": config.api_base or "https://dashscope.aliyuncs.com/compatible-mode/v1"
+                }
+                self.client = OpenAI(**client_kwargs)
+            
+            elif config.provider == ModelProvider.ERNIE:
+                client_kwargs = {
+                    "api_key": config.api_key,
+                    "base_url": config.api_base or "https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop"
+                }
+                self.client = OpenAI(**client_kwargs)
+            
             elif config.provider == ModelProvider.AZURE:
                 if not config.api_base:
                     self.client = None

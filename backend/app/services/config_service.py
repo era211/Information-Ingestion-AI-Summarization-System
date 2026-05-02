@@ -142,6 +142,24 @@ class ConfigService:
                 api_base=api_base or self.get_config().api_base,
                 model_name=model_name or self.get_config().model_name
             )
+        elif test_provider == ModelProvider.DEEPSEEK:
+            return self._test_deepseek_connection(
+                api_key=test_api_key,
+                api_base=api_base or self.get_config().api_base,
+                model_name=model_name or self.get_config().model_name
+            )
+        elif test_provider == ModelProvider.QWEN:
+            return self._test_qwen_connection(
+                api_key=test_api_key,
+                api_base=api_base or self.get_config().api_base,
+                model_name=model_name or self.get_config().model_name
+            )
+        elif test_provider == ModelProvider.ERNIE:
+            return self._test_ernie_connection(
+                api_key=test_api_key,
+                api_base=api_base or self.get_config().api_base,
+                model_name=model_name or self.get_config().model_name
+            )
         elif test_provider == ModelProvider.CUSTOM:
             return self._test_custom_connection(
                 api_key=test_api_key,
@@ -341,3 +359,150 @@ class ConfigService:
                 success=False,
                 message=f"自定义端点连接失败: {str(e)[:200]}"
             )
+    
+    def _test_deepseek_connection(
+        self,
+        api_key: str,
+        api_base: Optional[str],
+        model_name: str
+    ) -> TestConnectionResponse:
+        try:
+            from openai import OpenAI
+            
+            client_kwargs = {
+                "api_key": api_key,
+                "base_url": api_base or "https://api.deepseek.com"
+            }
+            
+            client = OpenAI(**client_kwargs)
+            
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=[{"role": "user", "content": "Hi"}],
+                max_tokens=10
+            )
+            
+            return TestConnectionResponse(
+                success=True,
+                message=f"DeepSeek 连接成功！模型 {model_name} 正常工作",
+                model_info={
+                    "model": model_name,
+                    "endpoint": client_kwargs["base_url"],
+                    "response_id": response.id
+                }
+            )
+        except Exception as e:
+            error_msg = str(e)
+            if "401" in error_msg or "authentication" in error_msg.lower():
+                return TestConnectionResponse(
+                    success=False,
+                    message="API密钥无效，请检查DeepSeek API密钥是否正确"
+                )
+            elif "404" in error_msg or "model" in error_msg.lower():
+                return TestConnectionResponse(
+                    success=False,
+                    message=f"模型 '{model_name}' 不存在，DeepSeek常用模型: deepseek-chat, deepseek-coder"
+                )
+            else:
+                return TestConnectionResponse(
+                    success=False,
+                    message=f"DeepSeek 连接失败: {error_msg[:200]}"
+                )
+    
+    def _test_qwen_connection(
+        self,
+        api_key: str,
+        api_base: Optional[str],
+        model_name: str
+    ) -> TestConnectionResponse:
+        try:
+            from openai import OpenAI
+            
+            client_kwargs = {
+                "api_key": api_key,
+                "base_url": api_base or "https://dashscope.aliyuncs.com/compatible-mode/v1"
+            }
+            
+            client = OpenAI(**client_kwargs)
+            
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=[{"role": "user", "content": "Hi"}],
+                max_tokens=10
+            )
+            
+            return TestConnectionResponse(
+                success=True,
+                message=f"通义千问 (Qwen) 连接成功！模型 {model_name} 正常工作",
+                model_info={
+                    "model": model_name,
+                    "endpoint": client_kwargs["base_url"],
+                    "response_id": response.id
+                }
+            )
+        except Exception as e:
+            error_msg = str(e)
+            if "401" in error_msg or "authentication" in error_msg.lower():
+                return TestConnectionResponse(
+                    success=False,
+                    message="API密钥无效，请检查阿里云Dashscope API密钥是否正确"
+                )
+            elif "404" in error_msg or "model" in error_msg.lower():
+                return TestConnectionResponse(
+                    success=False,
+                    message=f"模型 '{model_name}' 不存在，通义千问常用模型: qwen-turbo, qwen-plus, qwen-max, qwen2.5-72b-instruct"
+                )
+            else:
+                return TestConnectionResponse(
+                    success=False,
+                    message=f"通义千问连接失败: {error_msg[:200]}"
+                )
+    
+    def _test_ernie_connection(
+        self,
+        api_key: str,
+        api_base: Optional[str],
+        model_name: str
+    ) -> TestConnectionResponse:
+        try:
+            from openai import OpenAI
+            
+            client_kwargs = {
+                "api_key": api_key,
+                "base_url": api_base or "https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop"
+            }
+            
+            client = OpenAI(**client_kwargs)
+            
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=[{"role": "user", "content": "Hi"}],
+                max_tokens=10
+            )
+            
+            return TestConnectionResponse(
+                success=True,
+                message=f"文心一言 (ERNIE) 连接成功！模型 {model_name} 正常工作",
+                model_info={
+                    "model": model_name,
+                    "endpoint": client_kwargs["base_url"],
+                    "response_id": response.id
+                }
+            )
+        except Exception as e:
+            error_msg = str(e)
+            if "401" in error_msg or "authentication" in error_msg.lower():
+                return TestConnectionResponse(
+                    success=False,
+                    message="API密钥无效，请检查百度文心一言API密钥是否正确。注意：文心一言可能需要使用Access Token而非API Key"
+                )
+            elif "404" in error_msg or "model" in error_msg.lower():
+                return TestConnectionResponse(
+                    success=False,
+                    message=f"模型 '{model_name}' 不存在，文心一言常用模型: ernie-4.0, ernie-3.5, ernie-speed"
+                )
+            else:
+                return TestConnectionResponse(
+                    success=False,
+                    message=f"文心一言连接失败: {error_msg[:200]}"
+                )

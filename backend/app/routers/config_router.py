@@ -69,7 +69,34 @@ def get_available_providers():
                 "required_fields": ["api_key", "model_name"],
                 "optional_fields": ["api_base"],
                 "default_model": "gpt-3.5-turbo",
-                "popular_models": ["gpt-3.5-turbo", "gpt-4", "gpt-4-turbo", "gpt-4o"]
+                "popular_models": ["gpt-3.5-turbo", "gpt-4", "gpt-4-turbo", "gpt-4o", "gpt-4o-mini"]
+            },
+            {
+                "value": "deepseek",
+                "label": "DeepSeek (深度求索)",
+                "description": "使用 DeepSeek API，高性价比国产大模型",
+                "required_fields": ["api_key", "model_name"],
+                "optional_fields": ["api_base"],
+                "default_model": "deepseek-chat",
+                "popular_models": ["deepseek-chat", "deepseek-reasoner", "deepseek-coder", "deepseek-v3"]
+            },
+            {
+                "value": "qwen",
+                "label": "通义千问 (阿里云)",
+                "description": "使用阿里云 Dashscope 通义千问 API",
+                "required_fields": ["api_key", "model_name"],
+                "optional_fields": ["api_base"],
+                "default_model": "qwen-turbo",
+                "popular_models": ["qwen-turbo", "qwen-plus", "qwen-max", "qwen2.5-72b-instruct", "qwen2.5-14b-instruct"]
+            },
+            {
+                "value": "ernie",
+                "label": "文心一言 (百度)",
+                "description": "使用百度文心一言 API",
+                "required_fields": ["api_key", "model_name"],
+                "optional_fields": ["api_base"],
+                "default_model": "ernie-3.5-8k",
+                "popular_models": ["ernie-4.0", "ernie-3.5-8k", "ernie-speed", "ernie-lite"]
             },
             {
                 "value": "azure",
@@ -87,7 +114,7 @@ def get_available_providers():
                 "required_fields": ["api_key", "model_name"],
                 "optional_fields": ["api_base"],
                 "default_model": "claude-3-sonnet-20240229",
-                "popular_models": ["claude-3-opus-20240229", "claude-3-sonnet-20240229", "claude-3-haiku-20240307"]
+                "popular_models": ["claude-3-opus-20240229", "claude-3-sonnet-20240229", "claude-3-haiku-20240307", "claude-3-5-sonnet-20240620"]
             },
             {
                 "value": "custom",

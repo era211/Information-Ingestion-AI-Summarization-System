@@ -6,7 +6,7 @@ export type Priority = 'low' | 'medium' | 'high' | 'urgent';
 
 export type SummaryStyle = 'comprehensive' | 'concise' | 'bullet';
 
-export type ModelProvider = 'openai' | 'azure' | 'anthropic' | 'custom';
+export type ModelProvider = 'openai' | 'azure' | 'anthropic' | 'deepseek' | 'qwen' | 'ernie' | 'custom';
 
 export interface Tag {
   id: number;
