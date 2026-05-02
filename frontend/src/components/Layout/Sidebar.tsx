@@ -5,7 +5,8 @@ import {
   ClusterOutlined, 
   FileTextOutlined,
   CalendarOutlined,
-  TagsOutlined
+  TagsOutlined,
+  SearchOutlined
 } from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
 
@@ -24,6 +25,11 @@ const AppSidebar: React.FC<SidebarProps> = ({ stats }) => {
   const location = useLocation();
 
   const menuItems = [
+    {
+      key: '/search',
+      icon: <SearchOutlined />,
+      label: '关键词搜索',
+    },
     {
       key: '/',
       icon: <BookOutlined />,
@@ -72,7 +78,7 @@ const AppSidebar: React.FC<SidebarProps> = ({ stats }) => {
         <Statistic 
           title="总结数量" 
           value={stats?.summaries || 0} 
-          prefix={<CalendarOutlined />} 
+          prefix={<CalendarOutlined />}
         />
       </Card>
     </Sider>

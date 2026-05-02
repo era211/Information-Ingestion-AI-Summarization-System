@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from .database import engine, Base
-from .routers import content_router, cluster_router, summary_router, tag_router
+from .routers import content_router, cluster_router, summary_router, tag_router, search_router
 
 
 @asynccontextmanager
@@ -14,8 +14,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="信息摄取与总结系统",
-    description="一个支持信息采集、AI摘要、主题聚类、标签管理和周期性总结的智能系统",
-    version="2.0.0",
+    description="一个支持信息采集、AI摘要、主题聚类、标签管理、周期性总结和关键词驱动智能搜索的智能系统",
+    version="2.1.0",
     lifespan=lifespan
 )
 
@@ -31,6 +31,7 @@ app.include_router(content_router.router)
 app.include_router(cluster_router.router)
 app.include_router(summary_router.router)
 app.include_router(tag_router.router)
+app.include_router(search_router.router)
 
 
 @app.get("/")

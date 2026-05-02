@@ -9,6 +9,7 @@ import AddContentPage from './pages/AddContentPage';
 import ClustersPage from './pages/ClustersPage';
 import SummariesPage from './pages/SummariesPage';
 import TagsPage from './pages/TagsPage';
+import KeywordSearchPage from './pages/KeywordSearchPage';
 import api from './api';
 
 const { Content } = Layout;
@@ -51,6 +52,7 @@ const App: React.FC = () => {
           <Layout style={{ padding: '0 24px 24px' }}>
             <Routes>
               <Route path="/" element={<HomePage />} />
+              <Route path="/search" element={<KeywordSearchPage />} />
               <Route path="/content/:id" element={<ContentDetailPage />} />
               <Route path="/add-content" element={<AddContentPage />} />
               <Route path="/clusters" element={<ClustersPage />} />

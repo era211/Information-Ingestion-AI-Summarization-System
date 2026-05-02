@@ -4,6 +4,8 @@ export type SummaryType = 'manual' | 'auto' | 'weekly' | 'monthly';
 
 export type Priority = 'low' | 'medium' | 'high' | 'urgent';
 
+export type SummaryStyle = 'comprehensive' | 'concise' | 'bullet';
+
 export interface Tag {
   id: number;
   name: string;
@@ -120,4 +122,52 @@ export interface SearchParams {
   has_summary?: boolean;
   skip?: number;
   limit?: number;
+}
+
+export interface SearchResult {
+  id: number;
+  title: string;
+  summary?: string;
+  source_url: string;
+  source: string;
+  published_at?: string;
+  relevance_score: number;
+}
+
+export interface SearchResponse {
+  keyword: string;
+  total_results: number;
+  results: SearchResult[];
+  search_time_ms: number;
+}
+
+export interface KeywordSummaryResponse {
+  keyword: string;
+  summary: string;
+  key_points: string[];
+  source_count: number;
+  sources_used: string[];
+}
+
+export interface SearchAndSummarizeResponse {
+  keyword: string;
+  search_results: SearchResult[];
+  summary: string;
+  key_points: string[];
+  sources_used: string[];
+  metrics: {
+    search_time_ms: number;
+    summary_time_ms: number;
+    total_time_ms: number;
+    results_count: number;
+  };
+}
+
+export interface WebContentDetail {
+  url: string;
+  title: string;
+  content: string;
+  cleaned_content: string;
+  word_count: number;
+  source_url: string;
 }

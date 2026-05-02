@@ -13,7 +13,11 @@ import {
   ContentTagUpdate,
   PeriodicSummaryRequest,
   BatchOperationRequest,
-  SearchParams
+  SearchParams,
+  SearchResponse,
+  KeywordSummaryResponse,
+  SearchAndSummarizeResponse,
+  SummaryStyle
 } from '../types';
 
 const API_BASE = '/api';
@@ -138,6 +142,36 @@ export const api = {
     
     removeFromContent: (tagId: number, contentId: number) => 
       axios.delete(`${API_BASE}/tags/${tagId}/contents/${contentId}`),
+  },
+  
+  search: {
+    quickSearch: (keyword: string, maxResults = 5) => 
+      axios.get<SearchResponse>(`${API_BASE}/search/quick`, { 
+        params: { keyword, max_results: maxResults } 
+      }),
+    
+    search: (keyword: string, maxResults = 5, includeContent = false) => 
+      axios.post<SearchResponse>(`${API_BASE}/search/`, { 
+        keyword, 
+        max_results: maxResults, 
+        include_content: includeContent 
+      }),
+    
+    summarize: (keyword: string, maxResults = 5, summaryStyle: SummaryStyle = 'comprehensive') => 
+      axios.post<KeywordSummaryResponse>(`${API_BASE}/search/summarize`, { 
+        keyword, 
+        max_results: maxResults, 
+        summary_style: summaryStyle 
+      }),
+    
+    searchAndSummarize: (keyword: string, maxResults = 5, summaryStyle: SummaryStyle = 'comprehensive') => 
+      axios.post<SearchAndSummarizeResponse>(`${API_BASE}/search/search-and-summarize`, null, { 
+        params: { 
+          keyword, 
+          max_results: maxResults, 
+          summary_style: summaryStyle 
+        } 
+      }),
   },
 };
 
