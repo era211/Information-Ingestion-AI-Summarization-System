@@ -10,6 +10,7 @@ import ClustersPage from './pages/ClustersPage';
 import SummariesPage from './pages/SummariesPage';
 import TagsPage from './pages/TagsPage';
 import KeywordSearchPage from './pages/KeywordSearchPage';
+import SettingsPage from './pages/SettingsPage';
 import api from './api';
 
 const { Content } = Layout;
@@ -53,6 +54,7 @@ const App: React.FC = () => {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/search" element={<KeywordSearchPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="/content/:id" element={<ContentDetailPage />} />
               <Route path="/add-content" element={<AddContentPage />} />
               <Route path="/clusters" element={<ClustersPage />} />

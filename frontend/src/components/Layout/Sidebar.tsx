@@ -6,7 +6,8 @@ import {
   FileTextOutlined,
   CalendarOutlined,
   TagsOutlined,
-  SearchOutlined
+  SearchOutlined,
+  SettingOutlined
 } from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
 
@@ -49,6 +50,11 @@ const AppSidebar: React.FC<SidebarProps> = ({ stats }) => {
       key: '/summaries',
       icon: <FileTextOutlined />,
       label: '总结列表',
+    },
+    {
+      key: '/settings',
+      icon: <SettingOutlined />,
+      label: '系统设置',
     },
   ];
 

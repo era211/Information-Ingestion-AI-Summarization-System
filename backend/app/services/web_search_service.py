@@ -148,6 +148,115 @@ class WebSearchService:
             }
         ]
         
+        additional_templates = [
+            {
+                "title": "{keyword}前沿技术：最新研究进展",
+                "summary": "近年来，{keyword}领域的学术研究取得了显著进展。本文梳理了最近两年内发表在顶级会议和期刊上的{keyword}相关研究论文，提炼出关键的技术突破和创新思路。从算法优化、架构创新到应用扩展，全面呈现{keyword}技术的学术前沿动态。同时也邀请了多位知名学者对未来研究方向进行了展望。",
+                "source_url": "https://example.com/{keyword}-research-advances",
+                "source": "学术前沿",
+                "relevance_score": 0.88
+            },
+            {
+                "title": "{keyword}实战教程：从入门到精通",
+                "summary": "想要系统学习{keyword}技术？本文提供了一套完整的学习路径和实战教程。从环境搭建开始，逐步介绍核心概念、常用工具、最佳实践，最后通过多个实际项目案例来巩固所学知识。每个章节都配有详细的代码示例和解释，适合不同层次的开发者参考学习。",
+                "source_url": "https://example.com/{keyword}-hands-on-tutorial",
+                "source": "开发者指南",
+                "relevance_score": 0.83
+            },
+            {
+                "title": "{keyword}最佳实践：企业落地指南",
+                "summary": "企业在引入{keyword}技术时，如何避免踩坑？本文基于多家企业的成功和失败案例，总结出{keyword}技术落地的最佳实践。涵盖需求评估、技术选型、团队组建、项目管理、风险控制等多个维度。无论是首次尝试{keyword}的企业，还是希望优化现有方案的组织，都能从中获得有价值的参考。",
+                "source_url": "https://example.com/{keyword}-best-practices",
+                "source": "企业顾问",
+                "relevance_score": 0.81
+            },
+            {
+                "title": "{keyword}成本分析：投资回报评估",
+                "summary": "投资{keyword}技术需要多少成本？能带来怎样的回报？本文提供了一个全面的成本效益分析框架。从基础设施投入、软件许可、人才招聘到持续维护，详细分解了{keyword}项目的各项成本。同时也探讨了如何量化{keyword}技术带来的业务价值，包括效率提升、成本节约、收入增长等方面。",
+                "source_url": "https://example.com/{keyword}-cost-analysis",
+                "source": "财经分析",
+                "relevance_score": 0.79
+            },
+            {
+                "title": "{keyword}安全与合规：风险防范指南",
+                "summary": "在享受{keyword}技术便利的同时，安全和合规问题不容忽视。本文深入探讨了{keyword}应用中常见的安全风险，包括数据泄露、系统漏洞、隐私侵犯等。同时也梳理了相关的法律法规要求，提供了一套完整的安全防护和合规管理方案。无论您是开发者、管理者还是合规专员，都需要了解这些关键信息。",
+                "source_url": "https://example.com/{keyword}-security-compliance",
+                "source": "安全专家",
+                "relevance_score": 0.77
+            },
+            {
+                "title": "{keyword} vs 传统方案：技术对比",
+                "summary": "为什么选择{keyword}而不是传统方案？本文从多个维度进行了深入对比分析。包括技术架构、性能表现、开发效率、运维成本、扩展性等方面。通过具体的场景案例，帮助读者理解{keyword}技术的优势和适用场景，以及何时应该继续使用传统方案。",
+                "source_url": "https://example.com/{keyword}-vs-traditional",
+                "source": "技术对比",
+                "relevance_score": 0.76
+            },
+            {
+                "title": "{keyword}生态系统：合作伙伴与产业链",
+                "summary": "{keyword}技术的发展离不开完整的生态系统支持。本文梳理了{keyword}产业链的各个环节，包括核心技术提供商、云服务商、集成商、开发者社区等。分析了主要参与者的战略布局和竞争优势，以及生态系统的发展趋势。了解生态格局有助于企业做出更明智的技术选型和合作伙伴选择。",
+                "source_url": "https://example.com/{keyword}-ecosystem",
+                "source": "产业观察",
+                "relevance_score": 0.74
+            },
+            {
+                "title": "{keyword}人才需求与职业发展",
+                "summary": "{keyword}技术的快速发展带来了大量的人才需求。本文分析了当前市场上{keyword}相关岗位的需求情况，包括岗位类型、技能要求、薪资水平等。同时也为想要进入{keyword}领域的求职者提供了学习路径和职业发展建议。无论是在校生还是职场人士，都能从中找到有用的参考信息。",
+                "source_url": "https://example.com/{keyword}-career-guide",
+                "source": "职业规划",
+                "relevance_score": 0.73
+            },
+            {
+                "title": "{keyword}开源项目精选：值得关注的仓库",
+                "summary": "开源社区是{keyword}技术发展的重要驱动力。本文精选了多个高质量的{keyword}相关开源项目，涵盖框架、工具、示例等多个类别。每个项目都包含详细的介绍、特点分析和适用场景推荐。无论您是想学习{keyword}技术，还是寻找现成的解决方案，这些开源项目都值得关注。",
+                "source_url": "https://example.com/{keyword}-open-source",
+                "source": "开源社区",
+                "relevance_score": 0.72
+            },
+            {
+                "title": "{keyword}年度回顾与来年展望",
+                "summary": "过去一年，{keyword}领域发生了哪些重要事件？未来一年又有哪些值得期待的发展？本文对{keyword}技术的年度发展进行了全面回顾，梳理了关键里程碑和重要突破。同时基于行业趋势和专家观点，对来年的发展方向进行了预测和展望，帮助读者把握技术脉搏。",
+                "source_url": "https://example.com/{keyword}-year-review",
+                "source": "年度报告",
+                "relevance_score": 0.71
+            },
+            {
+                "title": "{keyword}常见问题与解决方案",
+                "summary": "在使用{keyword}技术的过程中，开发者经常会遇到各种问题。本文收集了{keyword}相关的常见问题（FAQ），并提供了详细的解决方案。从安装配置、性能调优、错误排查到最佳实践，覆盖了开发者日常工作中可能遇到的各种场景。本文将持续更新，建议收藏以备不时之需。",
+                "source_url": "https://example.com/{keyword}-faq",
+                "source": "技术支持",
+                "relevance_score": 0.70
+            },
+            {
+                "title": "{keyword}与其他技术的集成方案",
+                "summary": "{keyword}技术很少孤立使用，往往需要与现有系统和其他技术进行集成。本文探讨了{keyword}与常见技术栈的集成方案，包括数据库、消息队列、缓存系统、微服务架构等。通过具体的架构设计和代码示例，展示如何实现无缝集成，发挥各技术的优势。",
+                "source_url": "https://example.com/{keyword}-integration",
+                "source": "架构设计",
+                "relevance_score": 0.69
+            },
+            {
+                "title": "{keyword}性能优化：从理论到实践",
+                "summary": "性能是{keyword}应用成功的关键因素之一。本文深入探讨了{keyword}性能优化的各个方面，包括算法优化、资源管理、缓存策略、并行处理等。结合实际案例，展示如何系统性地进行性能分析和调优，让{keyword}应用发挥最佳性能。",
+                "source_url": "https://example.com/{keyword}-performance",
+                "source": "性能专家",
+                "relevance_score": 0.68
+            },
+            {
+                "title": "{keyword}测试策略与质量保证",
+                "summary": "如何确保{keyword}应用的质量和可靠性？本文介绍了{keyword}相关的测试策略和最佳实践。包括单元测试、集成测试、端到端测试、性能测试等各个层级的测试方法。同时也探讨了{keyword}特有的测试挑战，以及如何建立有效的质量保证体系。",
+                "source_url": "https://example.com/{keyword}-testing",
+                "source": "质量保证",
+                "relevance_score": 0.67
+            },
+            {
+                "title": "{keyword}部署与运维：生产环境指南",
+                "summary": "将{keyword}应用部署到生产环境并稳定运行是一个重要的课题。本文涵盖了{keyword}应用部署和运维的各个方面，包括容器化部署、CI/CD流程、监控告警、日志管理、故障排查等。帮助运维团队建立可靠的{keyword}应用运维体系。",
+                "source_url": "https://example.com/{keyword}-devops",
+                "source": "运维指南",
+                "relevance_score": 0.66
+            }
+        ]
+        
+        mock_db["__additional__"] = additional_templates
         mock_db["__template__"] = generic_template
         return mock_db
     
@@ -202,7 +311,11 @@ class WebSearchService:
         
         if not results:
             template = self.mock_data["__template__"]
-            for item in template:
+            additional = self.mock_data.get("__additional__", [])
+            
+            all_templates = template + additional
+            
+            for item in all_templates[:max_results]:
                 results.append({
                     "title": item["title"].format(keyword=keyword),
                     "summary": item["summary"].format(keyword=keyword),

@@ -14,10 +14,12 @@ import {
   PeriodicSummaryRequest,
   BatchOperationRequest,
   SearchParams,
-  SearchResponse,
-  KeywordSummaryResponse,
-  SearchAndSummarizeResponse,
-  SummaryStyle
+  SummaryStyle,
+  ModelConfigResponse,
+  ModelConfigUpdate,
+  TestConnectionRequest,
+  TestConnectionResponse,
+  ModelProviderInfo
 } from '../types';
 
 const API_BASE = '/api';
@@ -146,32 +148,49 @@ export const api = {
   
   search: {
     quickSearch: (keyword: string, maxResults = 5) => 
-      axios.get<SearchResponse>(`${API_BASE}/search/quick`, { 
+      axios.get(`${API_BASE}/search/quick`, { 
         params: { keyword, max_results: maxResults } 
       }),
     
     search: (keyword: string, maxResults = 5, includeContent = false) => 
-      axios.post<SearchResponse>(`${API_BASE}/search/`, { 
+      axios.post(`${API_BASE}/search/`, { 
         keyword, 
         max_results: maxResults, 
         include_content: includeContent 
       }),
     
     summarize: (keyword: string, maxResults = 5, summaryStyle: SummaryStyle = 'comprehensive') => 
-      axios.post<KeywordSummaryResponse>(`${API_BASE}/search/summarize`, { 
+      axios.post(`${API_BASE}/search/summarize`, { 
         keyword, 
         max_results: maxResults, 
         summary_style: summaryStyle 
       }),
     
     searchAndSummarize: (keyword: string, maxResults = 5, summaryStyle: SummaryStyle = 'comprehensive') => 
-      axios.post<SearchAndSummarizeResponse>(`${API_BASE}/search/search-and-summarize`, null, { 
+      axios.post(`${API_BASE}/search/search-and-summarize`, null, { 
         params: { 
           keyword, 
           max_results: maxResults, 
           summary_style: summaryStyle 
         } 
       }),
+  },
+  
+  config: {
+    getModelConfig: () => 
+      axios.get<ModelConfigResponse>(`${API_BASE}/config/model`),
+    
+    updateModelConfig: (data: ModelConfigUpdate) => 
+      axios.put<ModelConfigResponse>(`${API_BASE}/config/model`, data),
+    
+    resetModelConfig: () => 
+      axios.delete(`${API_BASE}/config/model`),
+    
+    testConnection: (data: TestConnectionRequest) => 
+      axios.post<TestConnectionResponse>(`${API_BASE}/config/model/test`, data),
+    
+    getProviders: () => 
+      axios.get<{ providers: ModelProviderInfo[] }>(`${API_BASE}/config/model/providers`),
   },
 };
 

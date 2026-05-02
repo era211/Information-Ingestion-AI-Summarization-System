@@ -6,6 +6,8 @@ export type Priority = 'low' | 'medium' | 'high' | 'urgent';
 
 export type SummaryStyle = 'comprehensive' | 'concise' | 'bullet';
 
+export type ModelProvider = 'openai' | 'azure' | 'anthropic' | 'custom';
+
 export interface Tag {
   id: number;
   name: string;
@@ -170,4 +172,48 @@ export interface WebContentDetail {
   cleaned_content: string;
   word_count: number;
   source_url: string;
+}
+
+export interface ModelConfigResponse {
+  provider: string;
+  api_key_configured: boolean;
+  api_base_configured: boolean;
+  model_name: string;
+  api_version: string | null;
+  max_tokens: number;
+  temperature: number;
+}
+
+export interface ModelConfigUpdate {
+  provider?: ModelProvider;
+  api_key?: string;
+  api_base?: string;
+  model_name?: string;
+  api_version?: string;
+  max_tokens?: number;
+  temperature?: number;
+}
+
+export interface TestConnectionRequest {
+  provider?: ModelProvider;
+  api_key?: string;
+  api_base?: string;
+  model_name?: string;
+  api_version?: string;
+}
+
+export interface TestConnectionResponse {
+  success: boolean;
+  message: string;
+  model_info?: Record<string, unknown>;
+}
+
+export interface ModelProviderInfo {
+  value: string;
+  label: string;
+  description: string;
+  required_fields: string[];
+  optional_fields: string[];
+  default_model: string;
+  popular_models: string[];
 }

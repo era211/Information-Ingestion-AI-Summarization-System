@@ -1,15 +1,72 @@
-from openai import OpenAI
+from openai import OpenAI, AzureOpenAI
 from typing import Optional, List, Dict, Any
 import json
 from ..config import settings
+from ..services.config_service import ConfigService
+from ..schemas.model_config import ModelProvider
 
 
 class AIService:
     def __init__(self):
+        self.config_service = ConfigService()
         self.client = None
-        if settings.OPENAI_API_KEY:
-            self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
-        self.model = settings.OPENAI_MODEL
+        self._init_client()
+    
+    def _init_client(self):
+        config = self.config_service.get_config()
+        
+        if not config.api_key or not config.api_key.strip():
+            self.client = None
+            self.model = config.model_name
+            return
+        
+        try:
+            if config.provider == ModelProvider.OPENAI:
+                client_kwargs = {"api_key": config.api_key}
+                if config.api_base and config.api_base.strip():
+                    client_kwargs["base_url"] = config.api_base
+                
+                self.client = OpenAI(**client_kwargs)
+            
+            elif config.provider == ModelProvider.AZURE:
+                if not config.api_base:
+                    self.client = None
+                    self.model = config.model_name
+                    return
+                
+                client_kwargs = {
+                    "api_key": config.api_key,
+                    "azure_endpoint": config.api_base,
+                    "api_version": config.api_version or "2024-02-15-preview"
+                }
+                
+                self.client = AzureOpenAI(**client_kwargs)
+            
+            elif config.provider == ModelProvider.CUSTOM:
+                if not config.api_base:
+                    self.client = None
+                    self.model = config.model_name
+                    return
+                
+                client_kwargs = {
+                    "api_key": config.api_key,
+                    "base_url": config.api_base
+                }
+                
+                self.client = OpenAI(**client_kwargs)
+            
+            else:
+                self.client = None
+            
+            self.model = config.model_name
+            
+        except Exception as e:
+            print(f"Error initializing AI client: {e}")
+            self.client = None
+            self.model = config.model_name
+    
+    def _reload_config(self):
+        self._init_client()
     
     def generate_summary(self, content: str, max_length: int = 500) -> Optional[str]:
         if not self.client:
@@ -18,13 +75,16 @@ class AIService:
         try:
             prompt = f"请为以下内容生成一个简洁的摘要，控制在{max_length}字以内：\n\n{content}"
             
+            config = self.config_service.get_config()
+            
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
                     {"role": "system", "content": "你是一个专业的文本摘要助手，能够准确提取关键信息并生成简洁明了的摘要。"},
                     {"role": "user", "content": prompt}
                 ],
-                max_tokens=max_length
+                max_tokens=config.max_tokens,
+                temperature=config.temperature
             )
             
             return response.choices[0].message.content.strip()
@@ -45,13 +105,16 @@ class AIService:
             prompt += "3. 结构清晰，逻辑分明\n\n"
             prompt += f"内容列表：\n{content_text}"
             
+            config = self.config_service.get_config()
+            
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
                     {"role": "system", "content": f"你是一个专业的总结助手，能够根据多篇内容生成高质量的{summary_type}总结。"},
                     {"role": "user", "content": prompt}
                 ],
-                max_tokens=2000
+                max_tokens=config.max_tokens,
+                temperature=config.temperature
             )
             
             return response.choices[0].message.content.strip()
@@ -95,13 +158,16 @@ class AIService:
 
 {style_instructions}"""
             
+            config = self.config_service.get_config()
+            
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt}
                 ],
-                max_tokens=2000,
+                max_tokens=config.max_tokens,
+                temperature=config.temperature,
                 response_format={"type": "json_object"}
             )
             
@@ -188,7 +254,7 @@ class AIService:
         for i, title in enumerate(titles, 1):
             summary += f"{i}. {title}\n"
         
-        summary += "\n主要内容涵盖上述各篇文章的核心要点。建议配置有效的OpenAI API密钥以获得智能总结功能。"
+        summary += "\n主要内容涵盖上述各篇文章的核心要点。建议配置有效的大模型API密钥以获得智能总结功能。"
         return summary
     
     def _generate_dummy_keyword_summary(
@@ -229,7 +295,7 @@ class AIService:
             combined_summary += f"\n- {title}"
         
         combined_summary += "\n\n主要内容涵盖了相关领域的最新发展动态和关键信息。"
-        combined_summary += "\n\n【提示】配置有效的OpenAI API密钥以获得更智能的AI总结功能。"
+        combined_summary += "\n\n【提示】配置有效的大模型API密钥以获得更智能的AI总结功能。"
         
         key_points = all_key_points[:5] if all_key_points else [
             f"来源 {i+1}: {r.get('title', '无标题')[:50]}..." for i, r in enumerate(search_results[:5])
