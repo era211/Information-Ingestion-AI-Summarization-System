@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Layout, Card, Form, Input, Select, Button, message, Tabs, Row, Col, Space, Tag, Tooltip } from 'antd';
+import { Layout, Card, Form, Input, Select, Button, message, Tabs, Row, Col, Space, Tag, Divider, Spin } from 'antd';
 import { 
   ArrowLeftOutlined, 
   GlobalOutlined, 
@@ -27,7 +27,8 @@ const priorityOptions = [
 
 const AddContentPage: React.FC = () => {
   const navigate = useNavigate();
-  const [form] = Form.useForm();
+  const [textForm] = Form.useForm();
+  const [urlForm] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('text');
   const [allTags, setAllTags] = useState<TagType[]>([]);
@@ -45,7 +46,7 @@ const AddContentPage: React.FC = () => {
       const response = await api.tags.getAll();
       setAllTags(response.data);
     } catch (error) {
-      // Ignore error - tags are optional
+      console.log('No tags found or API not available');
     } finally {
       setTagsLoading(false);
     }
@@ -130,7 +131,6 @@ const AddContentPage: React.FC = () => {
                 <span>添加新内容</span>
               </Space>
             }
-            className="fade-in"
           >
             <Tabs 
               activeKey={activeTab} 
@@ -147,10 +147,9 @@ const AddContentPage: React.FC = () => {
                 key="text"
               >
                 <Form
-                  form={form}
+                  form={textForm}
                   layout="vertical"
                   onFinish={handleTextSubmit}
-                  initialValues={{ source_type: 'text' }}
                 >
                   <Form.Item
                     name="title"
@@ -184,7 +183,6 @@ const AddContentPage: React.FC = () => {
                       placeholder="请输入文章、笔记或其他文本内容..."
                       showCount
                       maxLength={50000}
-                      className="scrollbar-thin"
                       style={{ fontSize: '15px', lineHeight: '2' }}
                     />
                   </Form.Item>
@@ -214,7 +212,7 @@ const AddContentPage: React.FC = () => {
                 key="url"
               >
                 <Form
-                  form={form}
+                  form={urlForm}
                   layout="vertical"
                   onFinish={handleURLSubmit}
                 >
@@ -230,12 +228,6 @@ const AddContentPage: React.FC = () => {
                       { required: true, message: '请输入URL' },
                       { type: 'url', message: '请输入有效的URL地址' }
                     ]}
-                    help={
-                      <Space>
-                        <GlobalOutlined style={{ color: '#9ca3af' }} />
-                        <span>系统将自动解析网页标题和内容</span>
-                      </Space>
-                    }
                   >
                     <Input 
                       placeholder="请输入网页URL，例如：https://example.com/article"
@@ -288,8 +280,6 @@ const AddContentPage: React.FC = () => {
                 <span>附加选项</span>
               </Space>
             }
-            className="fade-in"
-            style={{ animationDelay: '100ms' }}
           >
             <div style={{ marginBottom: '24px' }}>
               <label style={{ 
@@ -308,23 +298,17 @@ const AddContentPage: React.FC = () => {
                 onChange={(value) => setPriority(value as Priority)}
                 style={{ width: '100%' }}
                 size="large"
-                optionLabelProp="label"
               >
                 {priorityOptions.map(option => (
-                  <Option key={option.value} value={option.value} label={option.label}>
+                  <Option key={option.value} value={option.value}>
                     <Space>
-                      {getPriorityTag(option.value as Priority)}
-                      {option.value === 'urgent' && (
-                        <Tag color="red" style={{ animation: 'pulse-urgent 2s infinite' }}>
-                          ⚡ 紧急处理
-                        </Tag>
-                      )}
+                      <Tag color={option.color}>{option.label}</Tag>
                     </Space>
                   </Option>
                 ))}
               </Select>
               <div style={{ marginTop: '8px', fontSize: '12px', color: '#9ca3af' }}>
-                选择内容的重要程度，紧急内容会有特殊提醒标识
+                选择内容的重要程度
               </div>
             </div>
 
@@ -360,58 +344,35 @@ const AddContentPage: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div>
-                  <Select
-                    mode="multiple"
-                    allowClear
-                    placeholder="选择标签（可多选）"
-                    value={selectedTags}
-                    onChange={handleTagChange}
-                    style={{ width: '100%' }}
-                    size="large"
-                    tokenSeparators={[',']}
-                    optionLabelProp="label"
-                    tagRender={(props) => {
-                      const { label, value, closable, onClose } = props;
-                      const tag = allTags.find(t => t.id === value);
-                      return (
-                        <Tag
-                          color={tag?.color ? `${tag.color}20` : undefined}
+                <Select
+                  mode="multiple"
+                  allowClear
+                  placeholder="选择标签（可多选）"
+                  value={selectedTags}
+                  onChange={handleTagChange}
+                  style={{ width: '100%' }}
+                  size="large"
+                  optionLabelProp="label"
+                >
+                  {allTags.map(tag => (
+                    <Option key={tag.id} value={tag.id} label={tag.name}>
+                      <Space>
+                        <div 
                           style={{ 
-                            color: tag?.color || undefined,
-                            border: tag?.color ? `1px solid ${tag.color}40` : undefined
-                          }}
-                          closable={closable}
-                          onClose={onClose}
-                        >
-                          {label}
-                        </Tag>
-                      );
-                    }}
-                  >
-                    {allTags.map(tag => (
-                      <Option key={tag.id} value={tag.id} label={tag.name}>
-                        <Space>
-                          <div 
-                            style={{ 
-                              width: '12px', 
-                              height: '12px', 
-                              borderRadius: '50%', 
-                              background: tag.color 
-                            }} 
-                          />
-                          <span>{tag.name}</span>
-                          <span style={{ color: '#9ca3af', fontSize: '12px' }}>
-                            ({tag.usage_count || 0}次)
-                          </span>
-                        </Space>
-                      </Option>
-                    ))}
-                  </Select>
-                  <div style={{ marginTop: '8px', fontSize: '12px', color: '#9ca3af' }}>
-                    为内容添加标签，方便后续筛选和管理
-                  </div>
-                </div>
+                            width: '12px', 
+                            height: '12px', 
+                            borderRadius: '50%', 
+                            background: tag.color 
+                          }} 
+                        />
+                        <span>{tag.name}</span>
+                        <span style={{ color: '#9ca3af', fontSize: '12px' }}>
+                          ({tag.usage_count || 0}次)
+                        </span>
+                      </Space>
+                    </Option>
+                  ))}
+                </Select>
               )}
             </div>
 
@@ -428,11 +389,7 @@ const AddContentPage: React.FC = () => {
                       return tag ? (
                         <Tag 
                           key={tagId}
-                          color={tag.color ? `${tag.color}20` : undefined}
-                          style={{ 
-                            color: tag.color || undefined,
-                            border: tag.color ? `1px solid ${tag.color}40` : undefined
-                          }}
+                          color={tag.color || 'blue'}
                         >
                           {tag.name}
                         </Tag>
