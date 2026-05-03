@@ -37,7 +37,7 @@ class BaseAnalyzer(ABC):
         if not ai_service:
             ai_service = AIService()
 
-        if not ai_service.client:
+        if ai_service.client:
             return self._analyze_with_ai(
                 keyword=keyword,
                 search_results=search_results,

@@ -147,3 +147,21 @@ class AnalysisTypeInfo(BaseModel):
 
 class AnalysisTypesResponse(BaseModel):
     analysis_types: List[AnalysisTypeInfo]
+
+
+class SearchResultInput(BaseModel):
+    id: int
+    title: str = Field(..., max_length=500)
+    summary: Optional[str] = Field(None, max_length=1000)
+    source_url: str = Field(..., max_length=1000)
+    source: str = Field(..., max_length=100)
+    published_at: Optional[datetime] = None
+    relevance_score: float = 0.0
+    cleaned_summary: Optional[str] = None
+
+
+class AnalyzeWithResultsRequest(BaseModel):
+    keyword: str = Field(..., min_length=1, max_length=200)
+    summary_style: str = Field("comprehensive", description="comprehensive/concise/bullet")
+    analysis_type: AnalysisType = Field(AnalysisType.FACT_SUMMARY, description="分析类型：fact_summary/trend_analysis/perspective_comparison")
+    search_results: List[SearchResultInput] = Field(..., description="已有的搜索结果数据")

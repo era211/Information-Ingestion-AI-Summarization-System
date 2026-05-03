@@ -18,6 +18,7 @@ import {
   AnalysisType,
   AnalysisTypesResponse,
   UnifiedAnalysisResponse,
+  SearchResult,
   ModelConfigResponse,
   ModelConfigUpdate,
   TestConnectionRequest,
@@ -192,6 +193,19 @@ export const api = {
         max_results: maxResults, 
         summary_style: summaryStyle,
         analysis_type: analysisType
+      }),
+    
+    analyzeWithResults: (
+      keyword: string,
+      searchResults: SearchResult[],
+      summaryStyle: SummaryStyle = 'comprehensive',
+      analysisType: AnalysisType = 'fact_summary'
+    ) => 
+      axios.post<UnifiedAnalysisResponse>(`${API_BASE}/search/analyze-with-results`, { 
+        keyword, 
+        summary_style: summaryStyle,
+        analysis_type: analysisType,
+        search_results: searchResults
       }),
   },
   

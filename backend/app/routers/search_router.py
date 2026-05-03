@@ -15,7 +15,8 @@ from ..schemas.search import (
     PerspectiveComparisonResult,
     AnalysisTypesResponse,
     AnalysisTypeInfo,
-    AnalysisType as SchemaAnalysisType
+    AnalysisType as SchemaAnalysisType,
+    AnalyzeWithResultsRequest
 )
 from ..services.web_search_service import WebSearchService
 from ..services.content_processor_service import ContentProcessorService
@@ -418,5 +419,128 @@ def analyze_with_type(request: UnifiedAnalysisRequest):
             "analysis_time_ms": int(analysis_time * 1000),
             "total_time_ms": int(total_time * 1000),
             "results_count": len(processed_results)
+        }
+    )
+
+
+@router.post("/analyze-with-results", response_model=UnifiedAnalysisResponse)
+def analyze_with_existing_results(request: AnalyzeWithResultsRequest):
+    start_time = time.time()
+    
+    if not request.keyword or not request.keyword.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="关键词不能为空"
+        )
+    
+    if not request.search_results or len(request.search_results) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="搜索结果不能为空"
+        )
+    
+    analysis_service = AnalysisService()
+    
+    processed_results = []
+    for result in request.search_results:
+        processed_results.append({
+            "id": result.id,
+            "title": result.title,
+            "summary": result.summary,
+            "cleaned_summary": result.cleaned_summary or result.summary,
+            "source_url": result.source_url,
+            "source": result.source,
+            "published_at": result.published_at,
+            "relevance_score": result.relevance_score
+        })
+    
+    search_results_response = []
+    for i, result in enumerate(request.search_results):
+        search_result = SearchResult(
+            id=result.id,
+            title=result.title,
+            summary=result.summary,
+            source_url=result.source_url,
+            source=result.source,
+            published_at=result.published_at,
+            relevance_score=result.relevance_score
+        )
+        search_results_response.append(search_result)
+    
+    analysis_type_map = {
+        SchemaAnalysisType.FACT_SUMMARY: AnalysisType.FACT_SUMMARY,
+        SchemaAnalysisType.TREND_ANALYSIS: AnalysisType.TREND_ANALYSIS,
+        SchemaAnalysisType.PERSPECTIVE_COMPARISON: AnalysisType.PERSPECTIVE_COMPARISON,
+    }
+    
+    internal_analysis_type = analysis_type_map.get(request.analysis_type, AnalysisType.FACT_SUMMARY)
+    
+    analysis_start = time.time()
+    analysis_result = analysis_service.analyze(
+        analysis_type=internal_analysis_type,
+        keyword=request.keyword,
+        search_results=processed_results,
+        summary_style=request.summary_style
+    )
+    analysis_time = time.time() - analysis_start
+    
+    total_time = time.time() - start_time
+    
+    if not analysis_result:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="分析失败"
+        )
+    
+    fact_summary = None
+    trend_analysis = None
+    perspective_comparison = None
+    
+    if request.analysis_type == SchemaAnalysisType.FACT_SUMMARY:
+        fact_summary = FactSummaryResult(
+            summary=analysis_result.get("summary", ""),
+            key_points=analysis_result.get("key_points", []),
+            confidence=analysis_result.get("confidence", 0.7),
+            main_themes=analysis_result.get("main_themes", []),
+            facts=analysis_result.get("facts", []),
+            uncertainties=analysis_result.get("uncertainties", [])
+        )
+    elif request.analysis_type == SchemaAnalysisType.TREND_ANALYSIS:
+        trend_analysis = TrendAnalysisResult(
+            summary=analysis_result.get("summary", ""),
+            key_trends=analysis_result.get("key_trends", []),
+            timeline=analysis_result.get("timeline", []),
+            emerging_signals=analysis_result.get("emerging_signals", []),
+            future_outlook=analysis_result.get("future_outlook", {}),
+            confidence=analysis_result.get("confidence", 0.7)
+        )
+    elif request.analysis_type == SchemaAnalysisType.PERSPECTIVE_COMPARISON:
+        perspective_comparison = PerspectiveComparisonResult(
+            summary=analysis_result.get("summary", ""),
+            perspectives=analysis_result.get("perspectives", []),
+            consensus_areas=analysis_result.get("consensus_areas", []),
+            contested_areas=analysis_result.get("contested_areas", []),
+            stance_distribution=analysis_result.get("stance_distribution", {}),
+            neutral_assessment=analysis_result.get("neutral_assessment", ""),
+            confidence=analysis_result.get("confidence", 0.7)
+        )
+    
+    return UnifiedAnalysisResponse(
+        keyword=request.keyword,
+        analysis_type=request.analysis_type.value,
+        summary=analysis_result.get("summary", ""),
+        key_points=analysis_result.get("key_points", []),
+        source_count=analysis_result.get("source_count", 0),
+        sources_used=analysis_result.get("sources_used", []),
+        confidence=analysis_result.get("confidence", 0.7),
+        fact_summary=fact_summary,
+        trend_analysis=trend_analysis,
+        perspective_comparison=perspective_comparison,
+        search_results=search_results_response,
+        metrics={
+            "search_time_ms": 0,
+            "analysis_time_ms": int(analysis_time * 1000),
+            "total_time_ms": int(total_time * 1000),
+            "results_count": len(request.search_results)
         }
     )
