@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { 
   Layout, 
   Card, 
@@ -20,10 +20,11 @@ import {
   Collapse,
   Alert,
   Radio,
-  Descriptions,
   Timeline,
   Progress,
-  Steps
+  Steps,
+  Tabs,
+  TabsProps
 } from 'antd';
 import { 
   SearchOutlined, 
@@ -39,7 +40,9 @@ import {
   DiffOutlined,
   ClockCircleOutlined,
   TeamOutlined,
-  RocketOutlined
+  RocketOutlined,
+  ReloadOutlined,
+  SyncOutlined
 } from '@ant-design/icons';
 import { 
   SearchResult, 
@@ -48,13 +51,11 @@ import {
   TrendAnalysisResult,
   PerspectiveComparisonResult,
   FactSummaryResult,
-  UnifiedAnalysisResponse,
-  AnalysisTypeInfo
+  UnifiedAnalysisResponse
 } from '../types';
 import api from '../api';
 
 const { Content: LayoutContent } = Layout;
-const { TextArea } = Input;
 const { Option } = Select;
 const { Panel } = Collapse;
 const { Title, Paragraph, Text } = Typography;
@@ -104,99 +105,26 @@ const suggestedKeywords = [
   '可再生能源',
 ];
 
+type AnalysisResults = {
+  [key in AnalysisType]?: {
+    data: UnifiedAnalysisResponse | null;
+    loading: boolean;
+  };
+};
+
 const KeywordSearchPage: React.FC = () => {
   const [keyword, setKeyword] = useState<string>('');
   const [summaryStyle, setSummaryStyle] = useState<SummaryStyle>('comprehensive');
-  const [analysisType, setAnalysisType] = useState<AnalysisType>('fact_summary');
+  const [selectedAnalysisType, setSelectedAnalysisType] = useState<AnalysisType>('fact_summary');
   const [maxResults, setMaxResults] = useState<number>(5);
-  const [loading, setLoading] = useState<boolean>(false);
   
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
-  const [analysisResult, setAnalysisResult] = useState<UnifiedAnalysisResponse | null>(null);
-  const [factSummaryData, setFactSummaryData] = useState<FactSummaryResult | null>(null);
-  const [trendAnalysisData, setTrendAnalysisData] = useState<TrendAnalysisResult | null>(null);
-  const [perspectiveComparisonData, setPerspectiveComparisonData] = useState<PerspectiveComparisonResult | null>(null);
+  const [cachedSearchResults, setCachedSearchResults] = useState<SearchResult[]>([]);
+  const [cachedKeyword, setCachedKeyword] = useState<string>('');
+  const [analysisResults, setAnalysisResults] = useState<AnalysisResults>({});
   
-  const [metrics, setMetrics] = useState<{
-    search_time_ms: number;
-    analysis_time_ms?: number;
-    summary_time_ms?: number;
-    total_time_ms: number;
-    results_count: number;
-  } | null>(null);
+  const [globalLoading, setGlobalLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState<boolean>(false);
-
-  const clearResults = () => {
-    setSearchResults([]);
-    setAnalysisResult(null);
-    setFactSummaryData(null);
-    setTrendAnalysisData(null);
-    setPerspectiveComparisonData(null);
-    setMetrics(null);
-  };
-
-  const handleSearch = async () => {
-    if (!keyword.trim()) {
-      message.warning('请输入搜索关键词');
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    setHasSearched(true);
-    clearResults();
-
-    try {
-      const response = await api.search.analyze(
-        keyword.trim(),
-        maxResults,
-        summaryStyle,
-        analysisType
-      );
-
-      const data = response.data;
-      
-      setSearchResults(data.search_results || []);
-      setAnalysisResult(data);
-      
-      if (data.fact_summary) {
-        setFactSummaryData(data.fact_summary);
-      }
-      if (data.trend_analysis) {
-        setTrendAnalysisData(data.trend_analysis);
-      }
-      if (data.perspective_comparison) {
-        setPerspectiveComparisonData(data.perspective_comparison);
-      }
-      
-      setMetrics(data.metrics || null);
-
-      if (data.search_results && data.search_results.length > 0) {
-        message.success(`搜索完成！找到 ${data.search_results.length} 条相关结果`);
-      } else {
-        message.info('未找到相关结果');
-      }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.detail || err.message || '搜索失败，请稍后重试';
-      setError(errorMessage);
-      message.error(errorMessage);
-      
-      clearResults();
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSuggestedKeywordClick = (suggestedKeyword: string) => {
-    setKeyword(suggestedKeyword);
-  };
-
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !loading) {
-      handleSearch();
-    }
-  };
 
   const getRelevanceColor = (score: number): string => {
     if (score >= 0.9) return 'success';
@@ -218,68 +146,134 @@ const KeywordSearchPage: React.FC = () => {
     return analysisTypeOptions.find(o => o.value === type)?.color || 'default';
   };
 
-  const renderAnalysisModeSelector = () => (
-    <Card 
-      size="small" 
-      style={{ marginBottom: '16px', background: 'linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%)' }}
-    >
-      <Row gutter={[16, 16]} align="middle">
-        <Col xs={24} sm={4}>
-          <Text strong style={{ fontSize: '14px' }}>
-            <Space>
-              <BarChartOutlined style={{ color: '#667eea' }} />
-              <span>分析模式：</span>
-            </Space>
-          </Text>
-        </Col>
-        <Col xs={24} sm={20}>
-          <Radio.Group 
-            value={analysisType}
-            onChange={(e) => setAnalysisType(e.target.value as AnalysisType)}
-            buttonStyle="solid"
-            style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}
-          >
-            {analysisTypeOptions.map(option => (
-              <Radio.Button 
-                key={option.value} 
-                value={option.value}
-                style={{ 
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: analysisType === option.value ? '#667eea' : '#fff',
-                  color: analysisType === option.value ? '#fff' : '#666',
-                  boxShadow: analysisType === option.value ? '0 4px 12px rgba(102, 126, 234, 0.4)' : '0 2px 8px rgba(0,0,0,0.08)',
-                  transition: 'all 0.3s ease',
-                  padding: '8px 16px'
-                }}
-              >
-                <Space>
-                  {option.icon}
-                  <span>{option.label}</span>
-                </Space>
-              </Radio.Button>
-            ))}
-          </Radio.Group>
-        </Col>
-      </Row>
-      <Row style={{ marginTop: '12px' }}>
-        <Col xs={24}>
-          <Text type="secondary" style={{ fontSize: '12px' }}>
-            <InfoCircleOutlined style={{ marginRight: '4px' }} />
-            {analysisTypeOptions.find(o => o.value === analysisType)?.description}
-          </Text>
-        </Col>
-      </Row>
-    </Card>
-  );
-
-  const renderFactSummaryResult = () => {
-    if (!factSummaryData && !analysisResult) return null;
+  const handleAnalysisTypeChange = useCallback(async (newType: AnalysisType) => {
+    setSelectedAnalysisType(newType);
     
-    const data = factSummaryData || {
-      summary: analysisResult?.summary || '',
-      key_points: analysisResult?.key_points || [],
-      confidence: analysisResult?.confidence || 0.7,
+    if (!hasSearched || cachedSearchResults.length === 0) {
+      return;
+    }
+    
+    if (!analysisResults[newType]?.data && !analysisResults[newType]?.loading) {
+      setAnalysisResults(prev => ({
+        ...prev,
+        [newType]: {
+          data: null,
+          loading: true
+        }
+      }));
+
+      try {
+        const response = await api.search.analyzeWithResults(
+          cachedKeyword,
+          cachedSearchResults,
+          summaryStyle,
+          newType
+        );
+
+        setAnalysisResults(prev => ({
+          ...prev,
+          [newType]: {
+            data: response.data,
+            loading: false
+          }
+        }));
+
+        message.success(`${getAnalysisTypeLabel(newType)}完成`);
+      } catch (err: any) {
+        const errorMessage = err.response?.data?.detail || err.message || '分析失败';
+        message.error(errorMessage);
+        setAnalysisResults(prev => ({
+          ...prev,
+          [newType]: {
+            data: null,
+            loading: false
+          }
+        }));
+      }
+    }
+  }, [hasSearched, cachedSearchResults, cachedKeyword, summaryStyle, analysisResults]);
+
+  const handleSearch = async () => {
+    if (!keyword.trim()) {
+      message.warning('请输入搜索关键词');
+      return;
+    }
+
+    setGlobalLoading(true);
+    setError(null);
+    setHasSearched(true);
+    setAnalysisResults({});
+
+    try {
+      const response = await api.search.analyze(
+        keyword.trim(),
+        maxResults,
+        summaryStyle,
+        selectedAnalysisType
+      );
+
+      const data = response.data;
+      
+      setCachedSearchResults(data.search_results || []);
+      setCachedKeyword(keyword.trim());
+      
+      setAnalysisResults({
+        [selectedAnalysisType]: {
+          data: data,
+          loading: false
+        }
+      });
+
+      if (data.search_results && data.search_results.length > 0) {
+        message.success(`搜索完成！找到 ${data.search_results.length} 条相关结果，已进行${getAnalysisTypeLabel(selectedAnalysisType)}`);
+      } else {
+        message.info('未找到相关结果');
+      }
+    } catch (err: any) {
+      const errorMessage = err.response?.data?.detail || err.message || '搜索失败，请稍后重试';
+      setError(errorMessage);
+      message.error(errorMessage);
+    } finally {
+      setGlobalLoading(false);
+    }
+  };
+
+  const handleReAnalyzeAll = async () => {
+    if (cachedSearchResults.length === 0) {
+      message.warning('没有缓存的搜索结果');
+      return;
+    }
+
+    setGlobalLoading(true);
+    
+    for (const type of analysisTypeOptions) {
+      if (!analysisResults[type.value]?.data) {
+        await handleAnalysisTypeChange(type.value);
+      }
+    }
+    
+    setGlobalLoading(false);
+    message.success('所有分析模式已完成');
+  };
+
+  const handleSuggestedKeywordClick = (suggestedKeyword: string) => {
+    setKeyword(suggestedKeyword);
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !globalLoading) {
+      handleSearch();
+    }
+  };
+
+  const currentResult = analysisResults[selectedAnalysisType];
+  const isAnyAnalysisLoading = Object.values(analysisResults).some(r => r?.loading);
+
+  const renderFactSummaryResult = (data: UnifiedAnalysisResponse) => {
+    const result = data.fact_summary || {
+      summary: data.summary || '',
+      key_points: data.key_points || [],
+      confidence: data.confidence || 0.7,
       main_themes: [],
       facts: [],
       uncertainties: []
@@ -293,18 +287,13 @@ const KeywordSearchPage: React.FC = () => {
             <span>事实总结</span>
           </Space>
         }
-        extra={
-          <Tag color={getAnalysisTypeColor(analysisType)}>
-            {getAnalysisTypeLabel(analysisType)}
-          </Tag>
-        }
+        extra={<Tag color="blue">事实总结</Tag>}
       >
         <Alert
           message="关于事实总结"
           description={
             <div>
               <p>本总结基于检索到的多个信息源进行客观事实整合生成。</p>
-              <p>配置有效的大模型API密钥可获得更智能的事实分析功能。</p>
             </div>
           }
           type="info"
@@ -315,15 +304,15 @@ const KeywordSearchPage: React.FC = () => {
         <div style={{ marginBottom: '24px' }}>
           <Title level={5}>综合总结</Title>
           <Paragraph style={{ fontSize: '15px', lineHeight: '2', whiteSpace: 'pre-wrap' }}>
-            {data.summary}
+            {result.summary}
           </Paragraph>
         </div>
 
-        {data.key_points && data.key_points.length > 0 && (
+        {result.key_points && result.key_points.length > 0 && (
           <div style={{ marginBottom: '24px' }}>
             <Title level={5}>核心事实要点</Title>
             <List
-              dataSource={data.key_points}
+              dataSource={result.key_points}
               renderItem={(item, index) => (
                 <List.Item>
                   <Space align="start" size="middle">
@@ -338,11 +327,11 @@ const KeywordSearchPage: React.FC = () => {
           </div>
         )}
 
-        {data.main_themes && data.main_themes.length > 0 && (
+        {result.main_themes && result.main_themes.length > 0 && (
           <div style={{ marginBottom: '24px' }}>
             <Title level={5}>主要主题</Title>
             <Space wrap>
-              {data.main_themes.map((theme, index) => (
+              {result.main_themes.map((theme, index) => (
                 <Tag key={index} color="blue">{theme}</Tag>
               ))}
             </Space>
@@ -352,25 +341,23 @@ const KeywordSearchPage: React.FC = () => {
         <div>
           <Title level={5}>置信度</Title>
           <Progress 
-            percent={Math.round(data.confidence * 100)} 
-            status={data.confidence >= 0.7 ? 'active' : 'normal'}
-            strokeColor={data.confidence >= 0.7 ? '#52c41a' : '#faad14'}
+            percent={Math.round(result.confidence * 100)} 
+            status={result.confidence >= 0.7 ? 'active' : 'normal'}
+            strokeColor={result.confidence >= 0.7 ? '#52c41a' : '#faad14'}
           />
         </div>
       </Card>
     );
   };
 
-  const renderTrendAnalysisResult = () => {
-    if (!trendAnalysisData && !analysisResult) return null;
-    
-    const data = trendAnalysisData || {
-      summary: analysisResult?.summary || '',
+  const renderTrendAnalysisResult = (data: UnifiedAnalysisResponse) => {
+    const result = data.trend_analysis || {
+      summary: data.summary || '',
       key_trends: [],
       timeline: [],
       emerging_signals: [],
       future_outlook: {},
-      confidence: analysisResult?.confidence || 0.7
+      confidence: data.confidence || 0.7
     };
 
     return (
@@ -381,18 +368,13 @@ const KeywordSearchPage: React.FC = () => {
             <span>趋势分析</span>
           </Space>
         }
-        extra={
-          <Tag color={getAnalysisTypeColor(analysisType)}>
-            {getAnalysisTypeLabel(analysisType)}
-          </Tag>
-        }
+        extra={<Tag color="green">趋势分析</Tag>}
       >
         <Alert
           message="关于趋势分析"
           description={
             <div>
               <p>本分析基于时间维度对信息变化进行趋势识别。</p>
-              <p>配置有效的大模型API密钥可获得更智能的趋势分析功能。</p>
             </div>
           }
           type="info"
@@ -400,16 +382,16 @@ const KeywordSearchPage: React.FC = () => {
           style={{ marginBottom: '16px' }}
         />
 
-        {data.summary && (
+        {result.summary && (
           <div style={{ marginBottom: '24px' }}>
             <Title level={5}>趋势概览</Title>
             <Paragraph style={{ fontSize: '15px', lineHeight: '2', whiteSpace: 'pre-wrap' }}>
-              {data.summary}
+              {result.summary}
             </Paragraph>
           </div>
         )}
 
-        {data.key_trends && data.key_trends.length > 0 && (
+        {result.key_trends && result.key_trends.length > 0 && (
           <div style={{ marginBottom: '24px' }}>
             <Title level={5}>
               <Space>
@@ -418,8 +400,8 @@ const KeywordSearchPage: React.FC = () => {
               </Space>
             </Title>
             <List
-              dataSource={data.key_trends}
-              renderItem={(item, index) => (
+              dataSource={result.key_trends}
+              renderItem={(item: any, index: number) => (
                 <List.Item style={{ borderBottom: '1px solid #f0f0f0', padding: '16px 0' }}>
                   <Card size="small" style={{ width: '100%', background: '#fafafa' }}>
                     <Space direction="vertical" style={{ width: '100%' }}>
@@ -446,7 +428,7 @@ const KeywordSearchPage: React.FC = () => {
           </div>
         )}
 
-        {data.timeline && data.timeline.length > 0 && (
+        {result.timeline && result.timeline.length > 0 && (
           <div style={{ marginBottom: '24px' }}>
             <Title level={5}>
               <Space>
@@ -455,7 +437,7 @@ const KeywordSearchPage: React.FC = () => {
               </Space>
             </Title>
             <Timeline mode="left">
-              {data.timeline.map((event, index) => (
+              {result.timeline.map((event: any, index: number) => (
                 <Timeline.Item 
                   key={index}
                   color={event.impact === '高' ? 'red' : event.impact === '中等' ? 'blue' : 'green'}
@@ -473,12 +455,12 @@ const KeywordSearchPage: React.FC = () => {
           </div>
         )}
 
-        {data.emerging_signals && data.emerging_signals.length > 0 && (
+        {result.emerging_signals && result.emerging_signals.length > 0 && (
           <div style={{ marginBottom: '24px' }}>
             <Title level={5}>新兴信号</Title>
             <List
-              dataSource={data.emerging_signals}
-              renderItem={(item, index) => (
+              dataSource={result.emerging_signals}
+              renderItem={(item: string, index: number) => (
                 <List.Item>
                   <Space>
                     <Tag color="purple">新兴</Tag>
@@ -490,28 +472,28 @@ const KeywordSearchPage: React.FC = () => {
           </div>
         )}
 
-        {data.future_outlook && Object.keys(data.future_outlook).length > 0 && (
+        {result.future_outlook && Object.keys(result.future_outlook).length > 0 && (
           <div>
             <Title level={5}>未来展望</Title>
             <Steps direction="vertical" current={-1}>
-              {data.future_outlook.short_term && (
+              {(result.future_outlook as any).short_term && (
                 <Step 
                   title="短期展望" 
-                  description={data.future_outlook.short_term}
+                  description={(result.future_outlook as any).short_term}
                   status="process"
                 />
               )}
-              {data.future_outlook.mid_term && (
+              {(result.future_outlook as any).mid_term && (
                 <Step 
                   title="中期展望" 
-                  description={data.future_outlook.mid_term}
+                  description={(result.future_outlook as any).mid_term}
                   status="wait"
                 />
               )}
-              {data.future_outlook.long_term && (
+              {(result.future_outlook as any).long_term && (
                 <Step 
                   title="长期展望" 
-                  description={data.future_outlook.long_term}
+                  description={(result.future_outlook as any).long_term}
                   status="wait"
                 />
               )}
@@ -522,17 +504,15 @@ const KeywordSearchPage: React.FC = () => {
     );
   };
 
-  const renderPerspectiveComparisonResult = () => {
-    if (!perspectiveComparisonData && !analysisResult) return null;
-    
-    const data = perspectiveComparisonData || {
-      summary: analysisResult?.summary || '',
+  const renderPerspectiveComparisonResult = (data: UnifiedAnalysisResponse) => {
+    const result = data.perspective_comparison || {
+      summary: data.summary || '',
       perspectives: [],
       consensus_areas: [],
       contested_areas: [],
       stance_distribution: { support: 0, oppose: 0, neutral: 0, total: 0 },
       neutral_assessment: '',
-      confidence: analysisResult?.confidence || 0.7
+      confidence: data.confidence || 0.7
     };
 
     return (
@@ -543,18 +523,13 @@ const KeywordSearchPage: React.FC = () => {
             <span>观点对比</span>
           </Space>
         }
-        extra={
-          <Tag color={getAnalysisTypeColor(analysisType)}>
-            {getAnalysisTypeLabel(analysisType)}
-          </Tag>
-        }
+        extra={<Tag color="orange">观点对比</Tag>}
       >
         <Alert
           message="关于观点对比"
           description={
             <div>
               <p>本分析对比不同来源的立场差异，识别共识与争议领域。</p>
-              <p>配置有效的大模型API密钥可获得更智能的观点对比功能。</p>
             </div>
           }
           type="info"
@@ -562,7 +537,7 @@ const KeywordSearchPage: React.FC = () => {
           style={{ marginBottom: '16px' }}
         />
 
-        {data.stance_distribution && data.stance_distribution.total > 0 && (
+        {result.stance_distribution && result.stance_distribution.total > 0 && (
           <div style={{ marginBottom: '24px' }}>
             <Title level={5}>
               <Space>
@@ -575,12 +550,12 @@ const KeywordSearchPage: React.FC = () => {
                 <Card size="small" style={{ textAlign: 'center', borderColor: '#52c41a' }}>
                   <Statistic
                     title="支持"
-                    value={data.stance_distribution.support}
+                    value={result.stance_distribution.support}
                     valueStyle={{ color: '#52c41a' }}
                   />
                   <Progress 
-                    percent={data.stance_distribution.total > 0 
-                      ? Math.round((data.stance_distribution.support / data.stance_distribution.total) * 100) 
+                    percent={result.stance_distribution.total > 0 
+                      ? Math.round((result.stance_distribution.support / result.stance_distribution.total) * 100) 
                       : 0}
                     strokeColor="#52c41a"
                     size="small"
@@ -591,12 +566,12 @@ const KeywordSearchPage: React.FC = () => {
                 <Card size="small" style={{ textAlign: 'center', borderColor: '#1890ff' }}>
                   <Statistic
                     title="中立"
-                    value={data.stance_distribution.neutral}
+                    value={result.stance_distribution.neutral}
                     valueStyle={{ color: '#1890ff' }}
                   />
                   <Progress 
-                    percent={data.stance_distribution.total > 0 
-                      ? Math.round((data.stance_distribution.neutral / data.stance_distribution.total) * 100) 
+                    percent={result.stance_distribution.total > 0 
+                      ? Math.round((result.stance_distribution.neutral / result.stance_distribution.total) * 100) 
                       : 0}
                     strokeColor="#1890ff"
                     size="small"
@@ -607,12 +582,12 @@ const KeywordSearchPage: React.FC = () => {
                 <Card size="small" style={{ textAlign: 'center', borderColor: '#ff4d4f' }}>
                   <Statistic
                     title="反对"
-                    value={data.stance_distribution.oppose}
+                    value={result.stance_distribution.oppose}
                     valueStyle={{ color: '#ff4d4f' }}
                   />
                   <Progress 
-                    percent={data.stance_distribution.total > 0 
-                      ? Math.round((data.stance_distribution.oppose / data.stance_distribution.total) * 100) 
+                    percent={result.stance_distribution.total > 0 
+                      ? Math.round((result.stance_distribution.oppose / result.stance_distribution.total) * 100) 
                       : 0}
                     strokeColor="#ff4d4f"
                     size="small"
@@ -623,11 +598,11 @@ const KeywordSearchPage: React.FC = () => {
           </div>
         )}
 
-        {data.perspectives && data.perspectives.length > 0 && (
+        {result.perspectives && result.perspectives.length > 0 && (
           <div style={{ marginBottom: '24px' }}>
             <Title level={5}>各方观点</Title>
             <Collapse defaultActiveKey={['0']}>
-              {data.perspectives.map((perspective, index) => (
+              {result.perspectives.map((perspective: any, index: number) => (
                 <Panel
                   key={index}
                   header={
@@ -646,7 +621,7 @@ const KeywordSearchPage: React.FC = () => {
                   {perspective.key_points && perspective.key_points.length > 0 && (
                     <List
                       dataSource={perspective.key_points}
-                      renderItem={(item) => (
+                      renderItem={(item: string) => (
                         <List.Item>
                           <Text style={{ lineHeight: '1.8' }}>{item}</Text>
                         </List.Item>
@@ -659,7 +634,7 @@ const KeywordSearchPage: React.FC = () => {
           </div>
         )}
 
-        {data.consensus_areas && data.consensus_areas.length > 0 && (
+        {result.consensus_areas && result.consensus_areas.length > 0 && (
           <div style={{ marginBottom: '24px' }}>
             <Title level={5}>共识领域</Title>
             <Alert
@@ -669,8 +644,8 @@ const KeywordSearchPage: React.FC = () => {
               style={{ marginBottom: '12px' }}
             />
             <List
-              dataSource={data.consensus_areas}
-              renderItem={(item) => (
+              dataSource={result.consensus_areas}
+              renderItem={(item: string) => (
                 <List.Item>
                   <Space>
                     <CheckCircleOutlined style={{ color: '#52c41a' }} />
@@ -682,7 +657,7 @@ const KeywordSearchPage: React.FC = () => {
           </div>
         )}
 
-        {data.contested_areas && data.contested_areas.length > 0 && (
+        {result.contested_areas && result.contested_areas.length > 0 && (
           <div style={{ marginBottom: '24px' }}>
             <Title level={5}>争议领域</Title>
             <Alert
@@ -692,8 +667,8 @@ const KeywordSearchPage: React.FC = () => {
               style={{ marginBottom: '12px' }}
             />
             <List
-              dataSource={data.contested_areas}
-              renderItem={(item) => (
+              dataSource={result.contested_areas}
+              renderItem={(item: any) => (
                 <List.Item style={{ borderBottom: '1px solid #f0f0f0' }}>
                   <Card size="small" style={{ width: '100%' }}>
                     <Space direction="vertical" style={{ width: '100%' }}>
@@ -705,7 +680,7 @@ const KeywordSearchPage: React.FC = () => {
                         <div>
                           <Text type="secondary">各方立场：</Text>
                           <Space wrap style={{ marginTop: '8px' }}>
-                            {item.perspectives.map((p, i) => (
+                            {item.perspectives.map((p: string, i: number) => (
                               <Tag key={i}>{p}</Tag>
                             ))}
                           </Space>
@@ -719,12 +694,12 @@ const KeywordSearchPage: React.FC = () => {
           </div>
         )}
 
-        {data.neutral_assessment && (
+        {result.neutral_assessment && (
           <div>
             <Title level={5}>中立评估</Title>
             <Card style={{ background: '#fafafa' }}>
               <Paragraph style={{ lineHeight: '2', marginBottom: 0 }}>
-                {data.neutral_assessment}
+                {result.neutral_assessment}
               </Paragraph>
             </Card>
           </div>
@@ -733,17 +708,48 @@ const KeywordSearchPage: React.FC = () => {
     );
   };
 
-  const renderAnalysisResult = () => {
-    switch (analysisType) {
+  const renderAnalysisResult = (data: UnifiedAnalysisResponse) => {
+    switch (selectedAnalysisType) {
       case 'trend_analysis':
-        return renderTrendAnalysisResult();
+        return renderTrendAnalysisResult(data);
       case 'perspective_comparison':
-        return renderPerspectiveComparisonResult();
+        return renderPerspectiveComparisonResult(data);
       case 'fact_summary':
       default:
-        return renderFactSummaryResult();
+        return renderFactSummaryResult(data);
     }
   };
+
+  const analysisTabs: TabsProps['items'] = analysisTypeOptions.map(option => {
+    const hasData = analysisResults[option.value]?.data;
+    const isLoading = analysisResults[option.value]?.loading;
+    const isCurrent = selectedAnalysisType === option.value;
+    
+    let tabContent: React.ReactNode;
+    if (isLoading) {
+      tabContent = (
+        <Space>
+          <Spin size="small" />
+          <Text>分析中...</Text>
+        </Space>
+      );
+    } else if (hasData) {
+      tabContent = <CheckCircleOutlined style={{ color: '#52c41a' }} />;
+    } else {
+      tabContent = <Tag color="default">未分析</Tag>;
+    }
+
+    return {
+      key: option.value,
+      label: (
+        <Space>
+          {option.icon}
+          <span>{option.label}</span>
+          {tabContent}
+        </Space>
+      )
+    };
+  });
 
   return (
     <LayoutContent style={{ padding: '24px', minHeight: '100%' }}>
@@ -759,11 +765,36 @@ const KeywordSearchPage: React.FC = () => {
                   </Space>
                 </Title>
                 <Text type="secondary">
-                  输入任意关键词，系统将自动从互联网获取相关内容，进行多视角智能分析
+                  输入任意关键词，系统将自动从互联网获取相关内容，支持三种分析模式：事实总结、趋势分析、观点对比
                 </Text>
+                {hasSearched && cachedSearchResults.length > 0 && (
+                  <Alert
+                    message="已缓存搜索结果"
+                    description={
+                      <Space>
+                        <Text>关键词: <Tag color="blue">{cachedKeyword}</Tag></Text>
+                        <Text>结果数量: <Tag color="green">{cachedSearchResults.length} 条</Tag></Text>
+                        <Text type="secondary">切换分析模式将使用缓存数据重新分析</Text>
+                      </Space>
+                    }
+                    type="success"
+                    showIcon
+                    style={{ marginTop: '12px' }}
+                    action={
+                      hasSearched && cachedSearchResults.length > 0 && (
+                        <Button 
+                          size="small" 
+                          icon={<SyncOutlined />}
+                          onClick={handleReAnalyzeAll}
+                          loading={globalLoading}
+                        >
+                          分析所有模式
+                        </Button>
+                      )
+                    }
+                  />
+                )}
               </div>
-
-              {renderAnalysisModeSelector()}
 
               <Row gutter={[16, 16]}>
                 <Col xs={24} md={10}>
@@ -774,7 +805,7 @@ const KeywordSearchPage: React.FC = () => {
                     onChange={(e) => setKeyword(e.target.value)}
                     onPressEnter={handleKeyPress}
                     prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
-                    disabled={loading}
+                    disabled={globalLoading}
                   />
                 </Col>
 
@@ -784,7 +815,7 @@ const KeywordSearchPage: React.FC = () => {
                     onChange={(value) => setMaxResults(value)}
                     style={{ width: '100%' }}
                     size="large"
-                    disabled={loading}
+                    disabled={globalLoading}
                   >
                     <Option value={3}>最多 3 条</Option>
                     <Option value={5}>最多 5 条</Option>
@@ -799,7 +830,7 @@ const KeywordSearchPage: React.FC = () => {
                     onChange={(value) => setSummaryStyle(value as SummaryStyle)}
                     style={{ width: '100%' }}
                     size="large"
-                    disabled={loading}
+                    disabled={globalLoading}
                     optionLabelProp="label"
                   >
                     {summaryStyleOptions.map(option => (
@@ -816,21 +847,33 @@ const KeywordSearchPage: React.FC = () => {
                 </Col>
 
                 <Col xs={24} md={6}>
-                  <Button
-                    type="primary"
-                    size="large"
-                    onClick={handleSearch}
-                    loading={loading}
-                    icon={loading ? <LoadingOutlined /> : <SearchOutlined />}
-                    block
-                    style={{ 
-                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                      border: 'none',
-                      boxShadow: '0 4px 15px rgba(102, 126, 234, 0.4)'
-                    }}
-                  >
-                    {loading ? '分析中...' : '开始分析'}
-                  </Button>
+                  <Space.Compact style={{ width: '100%' }}>
+                    <Button
+                      type="primary"
+                      size="large"
+                      onClick={handleSearch}
+                      loading={globalLoading}
+                      icon={globalLoading ? <LoadingOutlined /> : <SearchOutlined />}
+                      style={{ 
+                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        border: 'none',
+                        boxShadow: '0 4px 15px rgba(102, 126, 234, 0.4)',
+                        flex: 1
+                      }}
+                    >
+                      {globalLoading ? '搜索并分析...' : '开始搜索'}
+                    </Button>
+                    {hasSearched && cachedSearchResults.length > 0 && (
+                      <Button
+                        size="large"
+                        icon={<ReloadOutlined />}
+                        onClick={handleSearch}
+                        loading={globalLoading}
+                      >
+                        重新搜索
+                      </Button>
+                    )}
+                  </Space.Compact>
                 </Col>
               </Row>
 
@@ -856,17 +899,17 @@ const KeywordSearchPage: React.FC = () => {
           </Card>
         </Col>
 
-        {loading && (
+        {globalLoading && (
           <Col xs={24}>
             <Card>
               <div style={{ textAlign: 'center', padding: '60px 20px' }}>
                 <Spin size="large" indicator={<LoadingOutlined style={{ fontSize: 48 }} spin />} />
                 <div style={{ marginTop: '20px' }}>
                   <Title level={4}>
-                    正在进行{getAnalysisTypeLabel(analysisType)}...
+                    正在搜索并进行{getAnalysisTypeLabel(selectedAnalysisType)}...
                   </Title>
                   <Text type="secondary">
-                    系统正在检索相关信息并调用AI进行{getAnalysisTypeLabel(analysisType)}，请稍候
+                    系统正在检索相关信息并调用AI进行分析，请稍候
                   </Text>
                 </div>
               </div>
@@ -874,7 +917,7 @@ const KeywordSearchPage: React.FC = () => {
           </Col>
         )}
 
-        {error && !loading && (
+        {error && !globalLoading && (
           <Col xs={24}>
             <Result
               status="error"
@@ -889,139 +932,185 @@ const KeywordSearchPage: React.FC = () => {
           </Col>
         )}
 
-        {hasSearched && !loading && !error && (
+        {hasSearched && !globalLoading && !error && (
           <>
-            {metrics && (
+            {cachedSearchResults.length > 0 && (
               <Col xs={24}>
-                <Card>
-                  <Row gutter={[32, 16]}>
-                    <Col xs={12} sm={6}>
-                      <Statistic
-                        title="搜索结果"
-                        value={metrics.results_count}
-                        suffix="条"
-                        prefix={<SearchOutlined style={{ color: '#667eea' }} />}
-                      />
-                    </Col>
-                    <Col xs={12} sm={6}>
-                      <Statistic
-                        title="搜索耗时"
-                        value={formatMilliseconds(metrics.search_time_ms)}
-                        prefix={<GlobalOutlined style={{ color: '#52c41a' }} />}
-                      />
-                    </Col>
-                    <Col xs={12} sm={6}>
-                      <Statistic
-                        title="分析耗时"
-                        value={formatMilliseconds(metrics.analysis_time_ms || metrics.summary_time_ms || 0)}
-                        prefix={<BarChartOutlined style={{ color: '#1890ff' }} />}
-                      />
-                    </Col>
-                    <Col xs={12} sm={6}>
-                      <Statistic
-                        title="总耗时"
-                        value={formatMilliseconds(metrics.total_time_ms)}
-                        prefix={<CheckCircleOutlined style={{ color: '#722ed1' }} />}
-                      />
-                    </Col>
-                  </Row>
+                <Card
+                  title={
+                    <Space>
+                      <BarChartOutlined style={{ color: '#667eea' }} />
+                      <span>分析模式切换</span>
+                      <Text type="secondary">（点击标签切换分析模式，将使用缓存数据）</Text>
+                    </Space>
+                  }
+                >
+                  <Tabs
+                    activeKey={selectedAnalysisType}
+                    onChange={(key) => handleAnalysisTypeChange(key as AnalysisType)}
+                    items={analysisTabs}
+                  />
                 </Card>
               </Col>
             )}
 
-            {analysisResult && (
-              <Col xs={24} lg={14}>
-                {renderAnalysisResult()}
+            {currentResult?.loading && (
+              <Col xs={24}>
+                <Card>
+                  <div style={{ textAlign: 'center', padding: '40px 20px' }}>
+                    <Spin size="large" />
+                    <div style={{ marginTop: '16px' }}>
+                      <Text>正在进行{getAnalysisTypeLabel(selectedAnalysisType)}...</Text>
+                    </div>
+                  </div>
+                </Card>
               </Col>
             )}
 
-            <Col xs={24} lg={analysisResult ? 10 : 24}>
-              <Card
-                title={
-                  <Space>
-                    <GlobalOutlined style={{ color: '#667eea' }} />
-                    <span>原始检索结果</span>
-                    <Tag color="blue">{searchResults.length} 条</Tag>
-                  </Space>
-                }
-              >
-                {searchResults.length === 0 ? (
-                  <Empty description="未找到相关结果" />
-                ) : (
-                  <Collapse defaultActiveKey={['1']}>
-                    {searchResults.map((result, index) => (
-                      <Panel
-                        key={result.id || index + 1}
-                        header={
-                          <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                            <Space wrap>
-                              <Text strong style={{ fontSize: '14px' }}>
-                                {index + 1}. {result.title}
-                              </Text>
-                              <Tag color={getRelevanceColor(result.relevance_score)}>
-                                相关度: {Math.round(result.relevance_score * 100)}%
-                              </Tag>
-                            </Space>
-                            <Tag>{result.source}</Tag>
-                          </Space>
-                        }
-                      >
-                        <div style={{ padding: '8px 0' }}>
-                          {result.summary && (
-                            <div style={{ marginBottom: '16px' }}>
-                              <Text strong>内容摘要：</Text>
-                              <Paragraph style={{ marginTop: '8px', color: '#6b7280', lineHeight: '1.8' }}>
-                                {result.summary}
-                              </Paragraph>
-                            </div>
-                          )}
-
-                          <Row gutter={[16, 8]}>
-                            <Col xs={24} sm={12}>
-                              <Text type="secondary">
-                                <Space>
-                                  <LinkOutlined />
-                                  <span>来源: {result.source}</span>
-                                </Space>
-                              </Text>
-                            </Col>
-                            {result.published_at && (
-                              <Col xs={24} sm={12}>
-                                <Text type="secondary">
-                                  <Space>
-                                    <ClockCircleOutlined />
-                                    <span>发布时间: {result.published_at}</span>
-                                  </Space>
-                                </Text>
-                              </Col>
-                            )}
-                            {result.source_url && (
-                              <Col xs={24} sm={12}>
-                                <a
-                                  href={result.source_url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  style={{ color: '#667eea' }}
-                                >
-                                  <Space>
-                                    <GlobalOutlined />
-                                    <span>查看原文</span>
-                                  </Space>
-                                </a>
-                              </Col>
-                            )}
-                          </Row>
-                        </div>
-                      </Panel>
-                    ))}
-                  </Collapse>
+            {currentResult?.data && !currentResult.loading && (
+              <>
+                {currentResult.data.metrics && (
+                  <Col xs={24}>
+                    <Card>
+                      <Row gutter={[32, 16]}>
+                        <Col xs={12} sm={6}>
+                          <Statistic
+                            title="搜索结果"
+                            value={cachedSearchResults.length}
+                            suffix="条"
+                            prefix={<SearchOutlined style={{ color: '#667eea' }} />}
+                          />
+                        </Col>
+                        <Col xs={12} sm={6}>
+                          <Statistic
+                            title="搜索耗时"
+                            value={formatMilliseconds(currentResult.data.metrics.search_time_ms || 0)}
+                            prefix={<GlobalOutlined style={{ color: '#52c41a' }} />}
+                          />
+                        </Col>
+                        <Col xs={12} sm={6}>
+                          <Statistic
+                            title="分析耗时"
+                            value={formatMilliseconds(currentResult.data.metrics.analysis_time_ms || currentResult.data.metrics.summary_time_ms || 0)}
+                            prefix={<BarChartOutlined style={{ color: '#1890ff' }} />}
+                          />
+                        </Col>
+                        <Col xs={12} sm={6}>
+                          <Statistic
+                            title="总耗时"
+                            value={formatMilliseconds(currentResult.data.metrics.total_time_ms || 0)}
+                            prefix={<CheckCircleOutlined style={{ color: '#722ed1' }} />}
+                          />
+                        </Col>
+                      </Row>
+                    </Card>
+                  </Col>
                 )}
-              </Card>
-            </Col>
+
+                <Col xs={24} lg={14}>
+                  {renderAnalysisResult(currentResult.data)}
+                </Col>
+
+                <Col xs={24} lg={10}>
+                  <Card
+                    title={
+                      <Space>
+                        <GlobalOutlined style={{ color: '#667eea' }} />
+                        <span>原始检索结果</span>
+                        <Tag color="blue">{cachedSearchResults.length} 条</Tag>
+                      </Space>
+                    }
+                  >
+                    {cachedSearchResults.length === 0 ? (
+                      <Empty description="未找到相关结果" />
+                    ) : (
+                      <Collapse defaultActiveKey={['1']}>
+                        {cachedSearchResults.map((result, index) => (
+                          <Panel
+                            key={result.id || index + 1}
+                            header={
+                              <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                                <Space wrap>
+                                  <Text strong style={{ fontSize: '14px' }}>
+                                    {index + 1}. {result.title}
+                                  </Text>
+                                  <Tag color={getRelevanceColor(result.relevance_score)}>
+                                    相关度: {Math.round(result.relevance_score * 100)}%
+                                  </Tag>
+                                </Space>
+                                <Tag>{result.source}</Tag>
+                              </Space>
+                            }
+                          >
+                            <div style={{ padding: '8px 0' }}>
+                              {result.summary && (
+                                <div style={{ marginBottom: '16px' }}>
+                                  <Text strong>内容摘要：</Text>
+                                  <Paragraph style={{ marginTop: '8px', color: '#6b7280', lineHeight: '1.8' }}>
+                                    {result.summary}
+                                  </Paragraph>
+                                </div>
+                              )}
+
+                              <Row gutter={[16, 8]}>
+                                <Col xs={24} sm={12}>
+                                  <Text type="secondary">
+                                    <Space>
+                                      <LinkOutlined />
+                                      <span>来源: {result.source}</span>
+                                    </Space>
+                                  </Text>
+                                </Col>
+                                {result.published_at && (
+                                  <Col xs={24} sm={12}>
+                                    <Text type="secondary">
+                                      <Space>
+                                        <ClockCircleOutlined />
+                                        <span>发布时间: {result.published_at}</span>
+                                      </Space>
+                                    </Text>
+                                  </Col>
+                                )}
+                                {result.source_url && (
+                                  <Col xs={24} sm={12}>
+                                    <a
+                                      href={result.source_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      style={{ color: '#667eea' }}
+                                    >
+                                      <Space>
+                                        <GlobalOutlined />
+                                        <span>查看原文</span>
+                                      </Space>
+                                    </a>
+                                  </Col>
+                                )}
+                              </Row>
+                            </div>
+                          </Panel>
+                        ))}
+                      </Collapse>
+                    )}
+                  </Card>
+                </Col>
+              </>
+            )}
+
+            {!currentResult?.data && !currentResult?.loading && cachedSearchResults.length === 0 && !globalLoading && (
+              <Col xs={24}>
+                <Card>
+                  <Empty 
+                    description="未找到相关搜索结果" 
+                    style={{ padding: '40px 0' }}
+                  />
+                </Card>
+              </Col>
+            )}
           </>
         )}
 
-        {!hasSearched && !loading && (
+        {!hasSearched && !globalLoading && (
           <Col xs={24}>
             <Card>
               <Result
@@ -1029,7 +1118,7 @@ const KeywordSearchPage: React.FC = () => {
                 title="开始关键词驱动的多视角信息分析"
                 subTitle="选择分析模式，输入任意关键词，系统将自动检索相关信息并进行智能分析"
               >
-                <div style={{ textAlign: 'left', maxWidth: '800px', margin: '0 auto' }}>
+                <div style={{ textAlign: 'left', maxWidth: '900px', margin: '0 auto' }}>
                   <Alert
                     message="功能说明"
                     description={
@@ -1077,6 +1166,20 @@ const KeywordSearchPage: React.FC = () => {
                     }
                     type="info"
                     showIcon
+                  />
+                  <Alert
+                    message="使用提示"
+                    description={
+                      <ul style={{ margin: 0, paddingLeft: '20px' }}>
+                        <li>搜索后，系统会缓存搜索结果</li>
+                        <li>切换分析模式时，会使用缓存数据重新分析，无需重新搜索</li>
+                        <li>点击"分析所有模式"按钮可以一次性完成所有三种分析</li>
+                        <li>需要配置有效的大模型API密钥才能获得智能分析结果</li>
+                      </ul>
+                    }
+                    type="success"
+                    showIcon
+                    style={{ marginTop: '16px' }}
                   />
                 </div>
               </Result>
