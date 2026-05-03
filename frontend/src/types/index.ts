@@ -6,6 +6,8 @@ export type Priority = 'low' | 'medium' | 'high' | 'urgent';
 
 export type SummaryStyle = 'comprehensive' | 'concise' | 'bullet';
 
+export type AnalysisType = 'fact_summary' | 'trend_analysis' | 'perspective_comparison';
+
 export type ModelProvider = 'openai' | 'azure' | 'anthropic' | 'deepseek' | 'qwen' | 'ernie' | 'custom';
 
 export interface Tag {
@@ -216,4 +218,94 @@ export interface ModelProviderInfo {
   optional_fields: string[];
   default_model: string;
   popular_models: string[];
+}
+
+export interface AnalysisTypeInfo {
+  type: AnalysisType;
+  label: string;
+  description: string;
+  enabled: boolean;
+}
+
+export interface AnalysisTypesResponse {
+  analysis_types: AnalysisTypeInfo[];
+}
+
+export interface TrendItem {
+  trend_name: string;
+  description: string;
+  confidence: number;
+}
+
+export interface TimelineEvent {
+  time: string;
+  event: string;
+  impact: string;
+}
+
+export interface PerspectiveItem {
+  source: string;
+  stance: string;
+  key_points: string[];
+  evidence_strength: string;
+}
+
+export interface ContestedArea {
+  topic: string;
+  perspectives: string[];
+}
+
+export interface StanceDistribution {
+  support: number;
+  oppose: number;
+  neutral: number;
+  total: number;
+}
+
+export interface FactSummaryResult {
+  summary: string;
+  key_points: string[];
+  confidence: number;
+  main_themes: string[];
+  facts: Array<Record<string, unknown>>;
+  uncertainties: string[];
+}
+
+export interface TrendAnalysisResult {
+  summary: string;
+  key_trends: TrendItem[];
+  timeline: TimelineEvent[];
+  emerging_signals: string[];
+  future_outlook: Record<string, string>;
+  confidence: number;
+}
+
+export interface PerspectiveComparisonResult {
+  summary: string;
+  perspectives: PerspectiveItem[];
+  consensus_areas: string[];
+  contested_areas: ContestedArea[];
+  stance_distribution: StanceDistribution;
+  neutral_assessment: string;
+  confidence: number;
+}
+
+export interface UnifiedAnalysisResponse {
+  keyword: string;
+  analysis_type: AnalysisType;
+  summary: string;
+  key_points: string[];
+  source_count: number;
+  sources_used: string[];
+  confidence: number;
+  fact_summary?: FactSummaryResult;
+  trend_analysis?: TrendAnalysisResult;
+  perspective_comparison?: PerspectiveComparisonResult;
+  metrics?: {
+    search_time_ms: number;
+    analysis_time_ms: number;
+    total_time_ms: number;
+    results_count: number;
+  };
+  search_results: SearchResult[];
 }

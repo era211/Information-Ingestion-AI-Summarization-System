@@ -15,6 +15,9 @@ import {
   BatchOperationRequest,
   SearchParams,
   SummaryStyle,
+  AnalysisType,
+  AnalysisTypesResponse,
+  UnifiedAnalysisResponse,
   ModelConfigResponse,
   ModelConfigUpdate,
   TestConnectionRequest,
@@ -173,6 +176,22 @@ export const api = {
           max_results: maxResults, 
           summary_style: summaryStyle 
         } 
+      }),
+
+    getAnalysisTypes: () => 
+      axios.get<AnalysisTypesResponse>(`${API_BASE}/search/analysis-types`),
+    
+    analyze: (
+      keyword: string, 
+      maxResults: number = 5, 
+      summaryStyle: SummaryStyle = 'comprehensive',
+      analysisType: AnalysisType = 'fact_summary'
+    ) => 
+      axios.post<UnifiedAnalysisResponse>(`${API_BASE}/search/analyze`, { 
+        keyword, 
+        max_results: maxResults, 
+        summary_style: summaryStyle,
+        analysis_type: analysisType
       }),
   },
   
